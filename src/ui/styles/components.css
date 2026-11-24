@@ -1,0 +1,287 @@
+/* ============================================================
+   DUNGEON RUNNER — Reusable Component Styles
+   ============================================================ */
+
+
+/* ══════════════════════════════════════════════════════════════
+   BUTTONS (.btn)
+   ══════════════════════════════════════════════════════════════ */
+
+.btn {
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 10px 24px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  transition: all var(--transition-base);
+  user-select: none;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Primary — purple filled */
+.btn-primary {
+  background: var(--color-accent-purple);
+  color: #ffffff;
+  border-color: var(--color-accent-purple-dark);
+}
+.btn-primary:hover:not(:disabled) {
+  background: #9333EA;
+  box-shadow: var(--shadow-purple);
+}
+
+/* Secondary — bordered, transparent */
+.btn-secondary {
+  background: transparent;
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+}
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--color-accent-purple);
+  color: var(--color-accent-purple);
+}
+
+/* Danger — crimson bordered */
+.btn-danger {
+  background: transparent;
+  color: var(--color-accent-crimson-light);
+  border-color: var(--color-accent-crimson);
+}
+.btn-danger:hover:not(:disabled) {
+  background: rgba(185, 28, 28, 0.15);
+}
+
+/* Ghost — no border */
+.btn-ghost {
+  background: transparent;
+  color: var(--color-text-secondary);
+  border-color: transparent;
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
+}
+.btn-ghost:hover:not(:disabled) {
+  color: var(--color-text-primary);
+}
+
+/* Disabled state */
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   PANELS (.panel)
+   ══════════════════════════════════════════════════════════════ */
+
+.panel {
+  background: var(--color-bg-panel);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   HEALTH BAR (.health-bar)
+   ══════════════════════════════════════════════════════════════ */
+
+.health-bar {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  height: 8px;
+  width: 100%;
+}
+
+.health-bar__fill {
+  height: 100%;
+  background: linear-gradient(90deg, #16a34a, #4ADE80);
+  border-radius: var(--radius-pill);
+  transition: width 300ms ease;
+  will-change: width;
+}
+
+/* Boss variant — crimson */
+.health-bar--boss .health-bar__fill {
+  background: linear-gradient(90deg, #B91C1C, #EF4444);
+}
+
+/* Magic / mana variant — purple */
+.health-bar--magic .health-bar__fill {
+  background: linear-gradient(90deg, #7C3AED, #A855F7);
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   NOTIFICATION (.notification)
+   ══════════════════════════════════════════════════════════════ */
+
+.notification {
+  position: fixed;
+  bottom: 80px;
+  right: 24px;
+  background: var(--color-bg-elevated);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-sm);
+  max-width: 300px;
+  transform: translateX(0);
+  opacity: 1;
+  transition: all 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.notification.entering {
+  transform: translateX(120%);
+  opacity: 0;
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   PROGRESS BAR (.progress-bar)
+   ══════════════════════════════════════════════════════════════ */
+
+.progress-bar {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-pill);
+  height: 4px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.progress-bar__fill {
+  height: 100%;
+  background: var(--color-accent-purple);
+  border-radius: var(--radius-pill);
+  transition: width 400ms ease;
+  will-change: width;
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   ICON (.icon)
+   ══════════════════════════════════════════════════════════════ */
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   BADGE (.badge)
+   ══════════════════════════════════════════════════════════════ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.badge-purple {
+  background: rgba(168, 85, 247, 0.15);
+  color: var(--color-accent-purple);
+  border: 1px solid rgba(168, 85, 247, 0.3);
+}
+
+.badge-gold {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--color-gold);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.badge-crimson {
+  background: rgba(185, 28, 28, 0.15);
+  color: var(--color-accent-crimson-light);
+  border: 1px solid rgba(185, 28, 28, 0.3);
+}
+
+.badge-success {
+  background: rgba(74, 222, 128, 0.15);
+  color: var(--color-success);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   MODAL (.modal-overlay / .modal-box)
+   ══════════════════════════════════════════════════════════════ */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-box {
+  background: var(--color-bg-panel);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8);
+  max-width: 440px;
+  width: 90%;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+}
+
+.modal-box h2 {
+  font-size: var(--text-xl);
+  margin-bottom: var(--space-4);
+}
+
+.modal-box p {
+  font-size: var(--text-base);
+  margin-bottom: var(--space-6);
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   DIVIDER (.divider)
+   ══════════════════════════════════════════════════════════════ */
+
+.divider {
+  height: 1px;
+  background: var(--color-border);
+  margin: var(--space-6) 0;
+  border: none;
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   COIN DISPLAY (.coin-display)
+   ══════════════════════════════════════════════════════════════ */
+
+.coin-display {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-gold);
+  font-weight: 600;
+  font-size: var(--text-base);
+}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DUNGEON RUNNER</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cinzel:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- CSS — order matters: tokens → global → components → screens -->
+  <link rel="stylesheet" href="src/ui/styles/tokens.css" />
+  <link rel="stylesheet" href="src/ui/styles/global.css" />
+  <link rel="stylesheet" href="src/ui/styles/components.css" />
+  <link rel="stylesheet" href="src/ui/styles/screens.css" />
+</head>
+<body>
+  <!-- Root game container: fills the entire viewport -->
+  <div id="game-container">
+
+    <!-- Canvas layer: gameplay rendering -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- UI layer: all screen overlays -->
+    <div id="ui-root">
+
+      <!-- Loading Screen -->
+      <div class="screen" id="screen-loading"></div>
+
+      <!-- Main Menu -->
+      <div class="screen" id="screen-main-menu"></div>
+
+      <!-- HUD (in-game overlay) -->
+      <div class="screen" id="screen-hud"></div>
+
+      <!-- Pause Menu -->
+      <div class="screen" id="screen-pause"></div>
+
+      <!-- Game Over -->
+      <div class="screen" id="screen-game-over"></div>
+
+      <!-- Upgrades Shop -->
+      <div class="screen" id="screen-upgrades"></div>
+
+      <!-- Collection / Bestiary -->
+      <div class="screen" id="screen-collection"></div>
+
+      <!-- Achievements -->
+      <div class="screen" id="screen-achievements"></div>
+
+      <!-- Settings -->
+      <div class="screen" id="screen-settings"></div>
+
+    </div><!-- /#ui-root -->
+  </div><!-- /#game-container -->
+
+  <!-- Main JS entry point (ES modules) -->
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

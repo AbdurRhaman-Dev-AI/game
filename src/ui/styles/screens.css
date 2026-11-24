@@ -1,0 +1,141 @@
+/* ============================================================
+   DUNGEON RUNNER — Screen Layout Styles
+   Base layout only — visual details are handled per-screen JS.
+   ============================================================ */
+
+
+/* ── All Screens: hidden by default ─────────────────────────── */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+
+/* ── Active state: show as flex ─────────────────────────────── */
+.screen.active {
+  display: flex;
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   Loading Screen
+   ══════════════════════════════════════════════════════════════ */
+#screen-loading.active {
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: var(--color-bg-primary);
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   Main Menu
+   ══════════════════════════════════════════════════════════════ */
+#screen-main-menu.active {
+  display: block;
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   HUD (in-game overlay)
+   ══════════════════════════════════════════════════════════════ */
+#screen-hud.active {
+  flex-direction: column;
+  pointer-events: none; /* HUD itself is pass-through */
+}
+
+/* Individual HUD elements can capture events */
+#screen-hud * {
+  pointer-events: auto;
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   Pause Menu
+   ══════════════════════════════════════════════════════════════ */
+#screen-pause.active {
+  align-items: center;
+  justify-content: center;
+  background: rgba(9, 9, 13, 0.6);
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   Game Over
+   ══════════════════════════════════════════════════════════════ */
+#screen-game-over.active {
+  align-items: center;
+  justify-content: center;
+  background: rgba(9, 9, 13, 0.85);
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   Upgrades, Collection, Achievements, Settings
+   (Scrollable full-screen menus)
+   ══════════════════════════════════════════════════════════════ */
+#screen-upgrades.active,
+#screen-collection.active,
+#screen-achievements.active,
+#screen-settings.active {
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  padding: var(--space-8);
+  background: var(--color-bg-primary);
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   UI KEYFRAME ANIMATIONS & TRANSITIONS
+   ══════════════════════════════════════════════════════════════ */
+
+@keyframes floatUp {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-800px) scale(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 0.7;
+    text-shadow: 0 0 10px rgba(168, 85, 247, 0.4);
+  }
+  50% {
+    opacity: 1;
+    text-shadow: 0 0 25px rgba(168, 85, 247, 0.9), 0 0 40px rgba(168, 85, 247, 0.5);
+  }
+}
+
+@keyframes bossFadeIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -15px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes defeatFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
