@@ -498,7 +498,8 @@ export class WeaponSystem {
     if (!rig) return;
     for (const ag of rig.allAnims) ag.stop();
     if (rig.anims.draw) {
-      rig.anims.draw.start(false, 1, rig.anims.draw.to, rig.anims.draw.to, false);
+      rig.anims.draw.start(false, 1, rig.anims.draw.from, rig.anims.draw.to, false);
+      rig.anims.draw.goToFrame(rig.anims.draw.to);
       rig.anims.draw.pause();
     }
     rig.root.position.copyFrom(rig.hipPos);
@@ -549,7 +550,7 @@ export class WeaponSystem {
 
       // Pose at end of Draw so bone transforms reflect actual ready-to-aim position
       if (drawAnim) {
-        drawAnim.start(false, 1, drawAnim.to, drawAnim.to, false);
+        drawAnim.start(false, 1, drawAnim.from, drawAnim.to, false);
         drawAnim.goToFrame(drawAnim.to);
         drawAnim.pause();
       }
@@ -565,8 +566,8 @@ export class WeaponSystem {
         const rel = gunJoint.getAbsolutePosition().subtract(wrapper.getAbsolutePosition());
         const targetPos =
           weaponId === 'm416'
-            ? new Vector3(0.068, -0.092, 0.24)
-            : new Vector3(0.085, -0.085, 0.28);
+            ? new Vector3(0.068, -0.092, 0.28)
+            : new Vector3(0.085, -0.085, 0.30);
         hipPos = targetPos.subtract(rel);
       }
 
