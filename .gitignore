@@ -1,17 +1,10 @@
-# OS generated files
+﻿node_modules/
+dist/
+dist-ssr/
+*.local
+.env
+.env.*
+!.env.example
 .DS_Store
 Thumbs.db
-desktop.ini
-
-# Editor directories and files
-.idea/
-.vscode/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-# Temporary and log files
 *.log
-scratch/

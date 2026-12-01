@@ -1,0 +1,27 @@
+{
+  "map": {
+    "file": "map.glb",
+    "scale": 3.4,
+    "position": [0, 0, 0],
+    "rotationYDeg": 0
+  },
+  "character": {
+    "file": "character.glb",
+    "scale": 1,
+    "rotationYDeg": 0
+  },
+  "m416Fpp": {
+    "file": "m416_fpp.glb",
+    "scale": 1,
+    "position": [-0.011, -1.57, 0.15],
+    "adsPosition": [-0.068, 0.036, 0.06],
+    "rotationDeg": [0, 0, 0]
+  },
+  "pistolFpp": {
+    "file": "pistol_fpp.glb",
+    "scale": 0.01,
+    "position": [-0.011, -1.56, 0.14],
+    "adsPosition": [-0.055, 0.035, 0.06],
+    "rotationDeg": [0, 0, 0]
+  }
+}

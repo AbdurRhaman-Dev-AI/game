@@ -1,0 +1,58 @@
+import type { WeaponDefinition, WeaponId } from '../types';
+
+export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
+  m416: {
+    id: 'm416',
+    name: 'M416 Tactical',
+    slotLabel: '1',
+    fireModes: ['AUTO', 'SINGLE'],
+    rpm: 750,
+    damage: {
+      head: 48,
+      chest: 24,
+      limb: 18,
+    },
+    armorPenetration: 0.48,
+    magSize: 30,
+    reserveAmmo: 150,
+    reloadSec: 1.85,
+    swapSec: 0.38,
+    adsTimeMs: 175,
+    adsFov: 56,
+    hipSpreadDeg: 2.3,
+    adsSpreadDeg: 0.16,
+    moveSpeedMultiplier: 0.94,
+    recoil: {
+      pitchUp: 0.022,
+      yawJitter: 0.011,
+      recoverySpeed: 9.5,
+    },
+  },
+  pistol: {
+    id: 'pistol',
+    name: 'P92 Tactical',
+    slotLabel: '2',
+    fireModes: ['SINGLE'],
+    rpm: 360,
+    damage: {
+      head: 92,
+      chest: 36,
+      limb: 24,
+    },
+    armorPenetration: 0.55,
+    magSize: 15,
+    reserveAmmo: 75,
+    reloadSec: 1.35,
+    swapSec: 0.26,
+    adsTimeMs: 120,
+    adsFov: 65,
+    hipSpreadDeg: 1.8,
+    adsSpreadDeg: 0.14,
+    moveSpeedMultiplier: 1.04,
+    recoil: {
+      pitchUp: 0.032,
+      yawJitter: 0.009,
+      recoverySpeed: 10.5,
+    },
+  },
+};

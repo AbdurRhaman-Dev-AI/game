@@ -1,0 +1,22 @@
+{
+  "name": "strikeforce-tdm",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Web-native 3D FPP Tactical TDM Shooter (Babylon.js + Rapier3D WASM)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^7.54.3",
+    "@babylonjs/loaders": "^7.54.3",
+    "@dimforge/rapier3d-compat": "^0.14.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}
