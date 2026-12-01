@@ -313,11 +313,11 @@ export class BotManager {
           Space.LOCAL
         );
         bot.bones.leftArm.setRotation(
-          new Vector3(-0.42 + stride * 0.06, 0, -1.08),
+          new Vector3(0.92 + stride * 0.04, 0, -1.28),
           Space.LOCAL
         );
         bot.bones.rightArm.setRotation(
-          new Vector3(-0.48 - stride * 0.06, 0, 1.02),
+          new Vector3(0.78 - stride * 0.04, 0, 1.15),
           Space.LOCAL
         );
         bot.bones.head.setRotation(new Vector3(0.04, -stride * 0.04, 0), Space.LOCAL);
@@ -336,11 +336,11 @@ export class BotManager {
           Space.LOCAL
         );
         bot.bones.leftArm.setRotation(
-          new Vector3(-0.42 + breathe * 0.8, 0, -1.08),
+          new Vector3(0.92 + breathe * 0.6, 0, -1.28),
           Space.LOCAL
         );
         bot.bones.rightArm.setRotation(
-          new Vector3(-0.48 + breathe * 0.8, 0, 1.02),
+          new Vector3(0.78 + breathe * 0.6, 0, 1.15),
           Space.LOCAL
         );
         bot.bones.head.setRotation(new Vector3(breathe * 1.2, 0, 0), Space.LOCAL);
@@ -545,8 +545,8 @@ export class BotManager {
 
         const rScaled = rifle3p.root.getHierarchyBoundingVectors(true);
         const rCenter = rScaled.min.add(rScaled.max).scale(0.5);
-        rifle3p.root.position.x += pivotPos.x + 0.02 - rCenter.x;
-        rifle3p.root.position.y += pivotPos.y + 1.14 - rCenter.y;
+        rifle3p.root.position.x += pivotPos.x + 0.04 - rCenter.x;
+        rifle3p.root.position.y += pivotPos.y + 1.24 - rCenter.y;
         rifle3p.root.position.z += pivotPos.z + 0.42 - rCenter.z;
       }
     } else {
@@ -702,9 +702,9 @@ export class BotManager {
       m.skeleton = skeleton;
     }
 
-    // Put arms into tactical rifle-holding pose right away
-    leftArm.setRotation(new Vector3(-0.42, 0, -1.08), Space.LOCAL);
-    rightArm.setRotation(new Vector3(-0.48, 0, 1.02), Space.LOCAL);
+    // Put arms into tactical raised rifle-holding pose right away
+    leftArm.setRotation(new Vector3(0.92, 0, -1.28), Space.LOCAL);
+    rightArm.setRotation(new Vector3(0.78, 0, 1.15), Space.LOCAL);
 
     return { skeleton, hips, spine, head, leftArm, rightArm, leftLeg, rightLeg };
   }
