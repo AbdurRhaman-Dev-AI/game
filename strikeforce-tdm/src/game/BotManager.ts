@@ -527,7 +527,7 @@ export class BotManager {
         hitMeshes.push({ mesh: m, zone });
       }
 
-      // Mount 3rd-person M416 rifle aligned along +Z in front of bent arms
+      // Mount 3rd-person M416 rifle aligned straight forward (+Z) in front of bent arms
       const rifle3p = await tryLoadCustomModel(
         this.scene,
         { file: 'm416_3p.glb', scale: 1 },
@@ -535,14 +535,8 @@ export class BotManager {
       );
       if (rifle3p) {
         rifle3p.root.parent = animPivot;
+        rifle3p.root.rotation.y = 0;
         rifle3p.root.computeWorldMatrix(true);
-        const rbb0 = rifle3p.root.getHierarchyBoundingVectors(true);
-        const rSize0 = rbb0.max.subtract(rbb0.min);
-        // Align longest axis (barrel-stock) to +Z
-        if (rSize0.x > rSize0.z) {
-          rifle3p.root.rotation.y = Math.PI * 0.5;
-          rifle3p.root.computeWorldMatrix(true);
-        }
         const rbb1 = rifle3p.root.getHierarchyBoundingVectors(true);
         const rSize1 = rbb1.max.subtract(rbb1.min);
         const maxDim = Math.max(0.01, rSize1.x, rSize1.y, rSize1.z);
@@ -551,9 +545,9 @@ export class BotManager {
 
         const rScaled = rifle3p.root.getHierarchyBoundingVectors(true);
         const rCenter = rScaled.min.add(rScaled.max).scale(0.5);
-        rifle3p.root.position.x += pivotPos.x + 0.08 - rCenter.x;
+        rifle3p.root.position.x += pivotPos.x + 0.06 - rCenter.x;
         rifle3p.root.position.y += pivotPos.y + 1.15 - rCenter.y;
-        rifle3p.root.position.z += pivotPos.z + 0.36 - rCenter.z;
+        rifle3p.root.position.z += pivotPos.z + 0.38 - rCenter.z;
       }
     } else {
       const bodyMat = team === 'ALLY' ? this.allyMat : this.enemyMat;

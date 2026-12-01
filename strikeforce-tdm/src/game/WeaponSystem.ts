@@ -238,8 +238,8 @@ export class WeaponSystem {
           this.syncRigVisibility();
           if (nextRig?.anims.draw) {
             const draw = nextRig.anims.draw;
-            const startFrame = draw.from + (draw.to - draw.from) * 0.58;
-            this.playGroup(nextRig, draw, false, 1.5, startFrame);
+            const startFrame = draw.from + (draw.to - draw.from) * 0.78;
+            this.playGroup(nextRig, draw, false, 1.8, startFrame);
           } else {
             this.poseRigIdle(nextRig);
           }

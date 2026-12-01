@@ -106,7 +106,9 @@ export class PlayerController {
   public requestLock(): void {
     this.audio.unlock();
     if (document.pointerLockElement !== this.canvas) {
-      this.canvas.requestPointerLock();
+      Promise.resolve(this.canvas.requestPointerLock()).catch(() => {
+        // Ignore WrongDocumentError / user-gesture rejection when window is unfocused
+      });
     }
   }
 
