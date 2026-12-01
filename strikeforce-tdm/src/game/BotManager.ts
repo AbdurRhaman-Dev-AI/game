@@ -535,7 +535,7 @@ export class BotManager {
       );
       if (rifle3p) {
         rifle3p.root.parent = animPivot;
-        rifle3p.root.rotation.y = 0;
+        rifle3p.root.rotation.y = -Math.PI * 0.5;
         rifle3p.root.computeWorldMatrix(true);
         const rbb1 = rifle3p.root.getHierarchyBoundingVectors(true);
         const rSize1 = rbb1.max.subtract(rbb1.min);
@@ -545,9 +545,9 @@ export class BotManager {
 
         const rScaled = rifle3p.root.getHierarchyBoundingVectors(true);
         const rCenter = rScaled.min.add(rScaled.max).scale(0.5);
-        rifle3p.root.position.x += pivotPos.x + 0.06 - rCenter.x;
-        rifle3p.root.position.y += pivotPos.y + 1.15 - rCenter.y;
-        rifle3p.root.position.z += pivotPos.z + 0.38 - rCenter.z;
+        rifle3p.root.position.x += pivotPos.x + 0.02 - rCenter.x;
+        rifle3p.root.position.y += pivotPos.y + 1.14 - rCenter.y;
+        rifle3p.root.position.z += pivotPos.z + 0.42 - rCenter.z;
       }
     } else {
       const bodyMat = team === 'ALLY' ? this.allyMat : this.enemyMat;
