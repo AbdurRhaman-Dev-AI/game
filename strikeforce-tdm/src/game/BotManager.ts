@@ -313,11 +313,11 @@ export class BotManager {
           Space.LOCAL
         );
         bot.bones.leftArm.setRotation(
-          new Vector3(0.92 + stride * 0.04, 0, -1.28),
+          new Vector3(0.86 + stride * 0.04, 0, -1.38),
           Space.LOCAL
         );
         bot.bones.rightArm.setRotation(
-          new Vector3(0.78 - stride * 0.04, 0, 1.15),
+          new Vector3(0.76 - stride * 0.04, 0, 1.3),
           Space.LOCAL
         );
         bot.bones.head.setRotation(new Vector3(0.04, -stride * 0.04, 0), Space.LOCAL);
@@ -336,11 +336,11 @@ export class BotManager {
           Space.LOCAL
         );
         bot.bones.leftArm.setRotation(
-          new Vector3(0.92 + breathe * 0.6, 0, -1.28),
+          new Vector3(0.86 + breathe * 0.6, 0, -1.38),
           Space.LOCAL
         );
         bot.bones.rightArm.setRotation(
-          new Vector3(0.78 + breathe * 0.6, 0, 1.15),
+          new Vector3(0.76 + breathe * 0.6, 0, 1.3),
           Space.LOCAL
         );
         bot.bones.head.setRotation(new Vector3(breathe * 1.2, 0, 0), Space.LOCAL);
@@ -527,27 +527,35 @@ export class BotManager {
         hitMeshes.push({ mesh: m, zone });
       }
 
-      // Mount 3rd-person M416 rifle aligned straight forward (+Z) in front of bent arms
+      // Mount 3rd-person M416 rifle cleanly between bot's raised hands (strip Sketchfab skeleton/234m offset)
       const rifle3p = await tryLoadCustomModel(
         this.scene,
         { file: 'm416_3p.glb', scale: 1 },
         `${id}_rifle`
       );
       if (rifle3p) {
-        rifle3p.root.parent = animPivot;
-        rifle3p.root.rotation.y = -Math.PI * 0.5;
-        rifle3p.root.computeWorldMatrix(true);
-        const rbb1 = rifle3p.root.getHierarchyBoundingVectors(true);
-        const rSize1 = rbb1.max.subtract(rbb1.min);
-        const maxDim = Math.max(0.01, rSize1.x, rSize1.y, rSize1.z);
-        rifle3p.root.scaling.scaleInPlace(0.76 / maxDim);
-        rifle3p.root.computeWorldMatrix(true);
+        const gunPivot = new TransformNode(`${id}_gun_pivot`, this.scene);
+        gunPivot.parent = animPivot;
+        gunPivot.position.set(0.02, 1.18, 0.36);
 
-        const rScaled = rifle3p.root.getHierarchyBoundingVectors(true);
-        const rCenter = rScaled.min.add(rScaled.max).scale(0.5);
-        rifle3p.root.position.x += pivotPos.x + 0.04 - rCenter.x;
-        rifle3p.root.position.y += pivotPos.y + 1.24 - rCenter.y;
-        rifle3p.root.position.z += pivotPos.z + 0.42 - rCenter.z;
+        for (const m of rifle3p.meshes) {
+          if (m.getTotalVertices() === 0) continue;
+          m.skeleton = null;
+          m.parent = gunPivot;
+          m.position.set(0, 0, 0);
+          m.rotationQuaternion = null;
+          m.rotation.set(0, 0, 0);
+          m.scaling.set(0.022, 0.022, 0.022);
+          m.isPickable = false;
+          m.alwaysSelectAsActiveMesh = true;
+          if (m.material) {
+            m.material.backFaceCulling = false;
+            if (m.material instanceof PBRMaterial) {
+              m.material.environmentIntensity = 1.1;
+            }
+          }
+        }
+        rifle3p.root.dispose();
       }
     } else {
       const bodyMat = team === 'ALLY' ? this.allyMat : this.enemyMat;
@@ -703,8 +711,8 @@ export class BotManager {
     }
 
     // Put arms into tactical raised rifle-holding pose right away
-    leftArm.setRotation(new Vector3(0.92, 0, -1.28), Space.LOCAL);
-    rightArm.setRotation(new Vector3(0.78, 0, 1.15), Space.LOCAL);
+    leftArm.setRotation(new Vector3(0.86, 0, -1.38), Space.LOCAL);
+    rightArm.setRotation(new Vector3(0.76, 0, 1.3), Space.LOCAL);
 
     return { skeleton, hips, spine, head, leftArm, rightArm, leftLeg, rightLeg };
   }
