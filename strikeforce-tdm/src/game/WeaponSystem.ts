@@ -316,9 +316,10 @@ export class WeaponSystem {
     if (rig?.isCustomAnimated) {
       const anim = wasEmpty && rig.anims.reloadEmpty ? rig.anims.reloadEmpty : rig.anims.reload;
       if (anim) {
-        const durSec = Math.max(0.5, (anim.to - anim.from) / 60);
-        const speedRatio = durSec / def.reloadSec;
-        this.playGroup(rig, anim, false, Math.max(0.75, Math.min(2.0, speedRatio)));
+        const fps = anim.targetedAnimations[0]?.animation.framePerSecond ?? 1;
+        const durSec = Math.max(0.2, (anim.to - anim.from) / fps);
+        const speedRatio = Math.max(0.5, Math.min(3.5, durSec / def.reloadSec));
+        this.playGroup(rig, anim, false, speedRatio);
       }
     }
   }

@@ -180,11 +180,12 @@ export class HudController {
       if (this.dom.chRight) this.dom.chRight.style.transform = `translate(${g}px, -50%)`;
     }
 
-    // Reload progress ring
+    // Reload progress ring + label
     const ring = this.dom.reloadRing;
     const circle = this.dom.reloadArc as unknown as SVGCircleElement | undefined;
     if (ring && circle) {
       ring.classList.toggle('hidden', !snap.isReloading);
+      this.dom.reloadLabel?.classList.toggle('hidden', !snap.isReloading);
       if (snap.isReloading) {
         const circumference = 100.5;
         circle.style.strokeDashoffset = String(circumference * (1 - snap.reloadProgress));
@@ -432,6 +433,7 @@ export class HudController {
         <circle id="reload-arc" cx="20" cy="20" r="16" fill="none" stroke="#38bdf8" stroke-width="3"
           stroke-dasharray="100.5" stroke-dashoffset="100.5" transform="rotate(-90 20 20)"/>
       </svg>
+      <div id="reload-label" class="shield-pill hidden" style="top:54%;background:rgba(7,11,20,0.82);border-color:#38bdf8;">RELOADING...</div>
 
       <svg id="hitmarker" class="hitmarker" viewBox="0 0 28 28" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round">
         <line x1="4" y1="4" x2="10" y2="10" />
@@ -560,6 +562,7 @@ export class HudController {
       chRight: '#ch-right',
       reloadRing: '#reload-ring',
       reloadArc: '#reload-arc',
+      reloadLabel: '#reload-label',
       hitmarker: '#hitmarker',
       lockBanner: '#lock-banner',
       respawnBanner: '#respawn-banner',
