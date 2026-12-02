@@ -808,11 +808,18 @@ export class WeaponSystem {
 
     const bodyMeshes: AbstractMesh[] = [];
 
-    const lensMat = new StandardMaterial('scope_lens_glass', this.scene);
-    lensMat.diffuseColor = new Color3(0.15, 0.45, 0.65);
-    lensMat.emissiveColor = new Color3(0.05, 0.16, 0.28);
-    lensMat.alpha = 0.35;
-    lensMat.disableLighting = true;
+    const blackGlassMat = new StandardMaterial('scope_black_glass', this.scene);
+    blackGlassMat.diffuseColor = new Color3(0.015, 0.018, 0.024);
+    blackGlassMat.specularColor = new Color3(0.85, 0.92, 1.0);
+    blackGlassMat.specularPower = 128;
+    blackGlassMat.emissiveColor = new Color3(0.02, 0.03, 0.045);
+
+    const redDotGlassMat = new StandardMaterial('scope_reddot_black_glass', this.scene);
+    redDotGlassMat.diffuseColor = new Color3(0.02, 0.025, 0.035);
+    redDotGlassMat.specularColor = new Color3(0.9, 0.95, 1.0);
+    redDotGlassMat.specularPower = 128;
+    redDotGlassMat.emissiveColor = new Color3(0.015, 0.025, 0.04);
+    redDotGlassMat.alpha = 0.65;
 
     const redDotMat = new StandardMaterial('scope_red_dot_glow', this.scene);
     redDotMat.emissiveColor = new Color3(1, 0.12, 0.18);
@@ -859,6 +866,21 @@ export class WeaponSystem {
       cyl.alwaysSelectAsActiveMesh = true;
       if (isBody) bodyMeshes.push(cyl);
       return cyl;
+    };
+
+    const addScopeLenses = (
+      parent: TransformNode,
+      prefix: string,
+      rearDiam: number,
+      y: number,
+      rearZ: number,
+      frontDiam: number,
+      frontZ: number
+    ) => {
+      const rear = makeCyl(parent, `${prefix}_lens_r`, rearDiam, 0.25, y, rearZ - 0.12, false);
+      rear.material = blackGlassMat;
+      const front = makeCyl(parent, `${prefix}_lens_f`, frontDiam, 0.25, y, frontZ + 0.12, false);
+      front.material = blackGlassMat;
     };
 
     // 1. IRON (No-Scope: empty group)
