@@ -895,7 +895,7 @@ export class WeaponSystem {
     makePart(gRed, 'rd_post_r', 0.55, 3.0, 2.2, 1.45, 2.3, 0);
     makePart(gRed, 'rd_top', 3.45, 0.55, 2.2, 0, 3.65, 0);
     const rdGlass = makePart(gRed, 'rd_glass', 2.4, 2.4, 0.15, 0, 2.3, 0, false);
-    rdGlass.material = lensMat;
+    rdGlass.material = redDotGlassMat;
     const rdDot = MeshBuilder.CreateSphere('rd_reticle', { diameter: 0.22 }, this.scene);
     rdDot.parent = gRed;
     rdDot.position.set(0, 2.3, 0.15);
@@ -909,8 +909,7 @@ export class WeaponSystem {
     makePart(g2x, 's2_mount', 2.8, 1.6, 5.5, 0, 0.8, 0);
     makeCyl(g2x, 's2_tube', 3.4, 9.0, 2.8, 0);
     makeCyl(g2x, 's2_bell', 4.1, 2.8, 2.8, 4.8);
-    const s2Lens = makeCyl(g2x, 's2_lens', 3.1, 0.2, 2.8, -4.5, false);
-    s2Lens.material = lensMat;
+    addScopeLenses(g2x, 's2', 2.95, 2.8, -4.5, 3.6, 6.2);
 
     // 4. SCOPE_3X (3x Tactical Mid-Range Scope)
     const g3x = new TransformNode('scope_3x', this.scene);
@@ -919,8 +918,7 @@ export class WeaponSystem {
     makeCyl(g3x, 's3_tube', 3.1, 13.0, 2.8, 0.5);
     makeCyl(g3x, 's3_bell', 4.3, 3.8, 2.8, 7.5);
     makePart(g3x, 's3_turret', 1.4, 1.1, 1.4, 0, 4.6, 0.5);
-    const s3Lens = makeCyl(g3x, 's3_lens', 2.9, 0.2, 2.8, -6.0, false);
-    s3Lens.material = lensMat;
+    addScopeLenses(g3x, 's3', 2.7, 2.8, -6.0, 3.8, 9.4);
 
     // 5. SCOPE_4X (4x ACOG Scope with top fiber bar)
     const g4x = new TransformNode('scope_4x', this.scene);
@@ -930,8 +928,7 @@ export class WeaponSystem {
     makeCyl(g4x, 's4_bell', 4.7, 4.0, 2.9, 7.8);
     const s4Fiber = makePart(g4x, 's4_fiber', 0.65, 0.65, 6.5, 0, 5.0, 2.0, false);
     s4Fiber.material = redDotMat;
-    const s4Lens = makeCyl(g4x, 's4_lens', 3.3, 0.2, 2.9, -6.3, false);
-    s4Lens.material = lensMat;
+    addScopeLenses(g4x, 's4', 3.15, 2.9, -6.25, 4.15, 9.8);
 
     // 6. SCOPE_6X (Long 6x Sniper Scope)
     const g6x = new TransformNode('scope_6x', this.scene);
@@ -942,8 +939,7 @@ export class WeaponSystem {
     makeCyl(g6x, 's6_bell', 5.0, 5.2, 3.0, 11.8);
     makeCyl(g6x, 's6_eye', 3.9, 3.2, 3.0, -7.8);
     makePart(g6x, 's6_turret', 1.6, 1.3, 1.6, 0, 4.8, 1.5);
-    const s6Lens = makeCyl(g6x, 's6_lens', 3.6, 0.2, 3.0, -9.4, false);
-    s6Lens.material = lensMat;
+    addScopeLenses(g6x, 's6', 3.45, 3.0, -9.4, 4.4, 14.4);
 
     return {
       root,
