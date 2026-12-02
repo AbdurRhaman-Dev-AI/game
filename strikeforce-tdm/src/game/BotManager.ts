@@ -1,20 +1,16 @@
 import {
   AbstractMesh,
-  Bone,
+  AnimationGroup,
   Color3,
-  Matrix,
-  Mesh,
   MeshBuilder,
+  Observer,
   PBRMaterial,
   Ray,
   Scene,
   ShadowGenerator,
-  Skeleton,
-  Space,
   StandardMaterial,
   TransformNode,
   Vector3,
-  VertexBuffer,
 } from '@babylonjs/core';
 import type { AudioEngine } from '../audio/AudioEngine';
 import type { CustomModelsConfig, Difficulty, Team } from '../types';
@@ -22,15 +18,16 @@ import { tryLoadCustomModel } from './ModelLoader';
 
 export type HitZone = 'head' | 'chest' | 'limb';
 
-interface CharacterRigBones {
-  skeleton: Skeleton;
-  hips: Bone;
-  spine: Bone;
-  head: Bone;
-  leftArm: Bone;
-  rightArm: Bone;
-  leftLeg: Bone;
-  rightLeg: Bone;
+interface MixamoRigController {
+  allAnims: AnimationGroup[];
+  idle: AnimationGroup | null;
+  run: AnimationGroup | null;
+  death: AnimationGroup | null;
+  fire: AnimationGroup | null;
+  currentState: 'idle' | 'run' | 'death' | 'fire';
+  rightHand: TransformNode | null;
+  leftHand: TransformNode | null;
+  gunPivot: TransformNode | null;
 }
 
 export interface BotEntity {
@@ -39,7 +36,7 @@ export interface BotEntity {
   team: Team;
   root: TransformNode;
   animPivot: TransformNode;
-  bones: CharacterRigBones | null;
+  mixamo: MixamoRigController | null;
   hitMeshes: Array<{ mesh: AbstractMesh; zone: HitZone }>;
   hp: number;
   maxHp: number;
@@ -47,12 +44,12 @@ export interface BotEntity {
   respawnTimer: number;
   spawnShieldTimer: number;
   deathAnimTimer: number;
+  fireAnimTimer: number;
   kills: number;
   deaths: number;
   headshots: number;
   yaw: number;
   targetYaw: number;
-  walkPhase: number;
   isMoving: boolean;
   hitFlinch: number;
   targetWaypoint: Vector3;
@@ -84,6 +81,7 @@ export class BotManager {
 
   private difficulty: Difficulty = 'NORMAL';
   private hitLookup = new Map<AbstractMesh, { bot: BotEntity; zone: HitZone }>();
+  private afterAnimObserver: Observer<Scene> | null = null;
 
   constructor(
     scene: Scene,
@@ -114,6 +112,14 @@ export class BotManager {
     this.skinMat = this.makeMat('bot_skin_mat', new Color3(0.84, 0.68, 0.56));
     this.helmetMat = this.makeMat('bot_helmet_mat', new Color3(0.16, 0.18, 0.22));
     this.gunMat = this.makeMat('bot_gun_mat', new Color3(0.12, 0.13, 0.16));
+
+    this.afterAnimObserver = this.scene.onAfterAnimationsObservable.add(() => {
+      for (const bot of this.bots) {
+        if (bot.alive || bot.deathAnimTimer > 0) {
+          this.syncBoneMountedGun(bot);
+        }
+      }
+    });
   }
 
   public async spawnTeams(
@@ -123,6 +129,15 @@ export class BotManager {
   ): Promise<void> {
     this.difficulty = difficulty;
     this.clearBots();
+    if (!this.afterAnimObserver) {
+      this.afterAnimObserver = this.scene.onAfterAnimationsObservable.add(() => {
+        for (const bot of this.bots) {
+          if (bot.alive || bot.deathAnimTimer > 0) {
+            this.syncBoneMountedGun(bot);
+          }
+        }
+      });
+    }
 
     const allyBotCount = Math.max(0, teamSize - 1);
     const enemyBotCount = teamSize;
@@ -170,7 +185,10 @@ export class BotManager {
       bot.alive = false;
       bot.deaths += 1;
       bot.respawnTimer = 3.0;
-      bot.deathAnimTimer = 0.38;
+      bot.deathAnimTimer = bot.mixamo?.death ? 1.8 : 0.38;
+      if (bot.mixamo?.death) {
+        this.playMixamoState(bot.mixamo, 'death', false, 1.7);
+      }
       return { killed: true, damageDealt: dmg };
     }
     return { killed: false, damageDealt: dmg };
@@ -193,11 +211,16 @@ export class BotManager {
       if (!bot.alive) {
         if (bot.deathAnimTimer > 0) {
           bot.deathAnimTimer = Math.max(0, bot.deathAnimTimer - dt);
-          const fallT = 1 - bot.deathAnimTimer / 0.38;
-          bot.animPivot.rotation.x = -fallT * 1.45;
-          bot.animPivot.position.y = -fallT * 0.12;
+          if (!bot.mixamo?.death) {
+            const fallT = 1 - bot.deathAnimTimer / 0.38;
+            bot.animPivot.rotation.x = -fallT * 1.45;
+            bot.animPivot.position.y = -fallT * 0.12;
+          } else {
+            this.syncBoneMountedGun(bot);
+          }
           if (bot.deathAnimTimer === 0) {
             bot.root.setEnabled(false);
+            bot.mixamo?.gunPivot?.setEnabled(false);
           }
         }
         bot.respawnTimer -= dt;
@@ -212,6 +235,9 @@ export class BotManager {
       }
       if (bot.fireCooldown > 0) {
         bot.fireCooldown = Math.max(0, bot.fireCooldown - dt);
+      }
+      if (bot.fireAnimTimer > 0) {
+        bot.fireAnimTimer = Math.max(0, bot.fireAnimTimer - dt);
       }
       if (bot.hitFlinch > 0) {
         bot.hitFlinch = Math.max(0, bot.hitFlinch - dt * 6);
@@ -247,6 +273,7 @@ export class BotManager {
 
         if (bot.fireCooldown <= 0) {
           bot.fireCooldown = fireInterval + Math.random() * 0.16;
+          bot.fireAnimTimer = 0.25;
           const distToPlayer = Vector3.Distance(bot.root.position, playerPos);
           const audioScale = Math.max(0.1, 1 - distToPlayer / 45);
           this.audio.playGunshot('m416', audioScale * 0.55);
@@ -282,70 +309,78 @@ export class BotManager {
       bot.yaw = this.lerpAngle(bot.yaw, bot.targetYaw, Math.min(1, dt * 10));
       bot.root.rotation.y = bot.yaw;
 
-      this.animateCharacter(bot, dt);
+      this.animateBot(bot);
     }
   }
 
   public clearBots(): void {
+    if (this.afterAnimObserver) {
+      this.scene.onAfterAnimationsObservable.remove(this.afterAnimObserver);
+      this.afterAnimObserver = null;
+    }
     for (const bot of this.bots) {
-      bot.bones?.skeleton.dispose();
+      bot.mixamo?.gunPivot?.dispose();
       bot.root.dispose();
     }
     this.bots = [];
     this.hitLookup.clear();
   }
 
-  private animateCharacter(bot: BotEntity, dt: number): void {
-    if (bot.isMoving) {
-      bot.walkPhase += dt * 11.5;
-      const stride = Math.sin(bot.walkPhase);
-      const bounce = Math.abs(stride) * 0.055;
-
-      bot.animPivot.position.y = bounce;
-      bot.animPivot.rotation.set(0.06 - bot.hitFlinch * 0.16, 0, stride * 0.03);
-
-      if (bot.bones) {
-        // Real skeletal leg swing & tactical rifle-holding arms
-        bot.bones.leftLeg.setRotation(new Vector3(stride * 0.58, 0, 0), Space.LOCAL);
-        bot.bones.rightLeg.setRotation(new Vector3(-stride * 0.58, 0, 0), Space.LOCAL);
-        bot.bones.spine.setRotation(
-          new Vector3(-0.08 + bot.hitFlinch * 0.18, stride * 0.08, 0),
-          Space.LOCAL
-        );
-        bot.bones.leftArm.setRotation(
-          new Vector3(0.86 + stride * 0.04, 0, -1.38),
-          Space.LOCAL
-        );
-        bot.bones.rightArm.setRotation(
-          new Vector3(0.76 - stride * 0.04, 0, 1.3),
-          Space.LOCAL
-        );
-        bot.bones.head.setRotation(new Vector3(0.04, -stride * 0.04, 0), Space.LOCAL);
+  private animateBot(bot: BotEntity): void {
+    if (bot.mixamo) {
+      if (bot.isMoving) {
+        this.playMixamoState(bot.mixamo, 'run', true, 1.0);
+      } else if (bot.fireAnimTimer > 0 && bot.mixamo.fire) {
+        this.playMixamoState(bot.mixamo, 'fire', true, 1.0);
+      } else {
+        this.playMixamoState(bot.mixamo, 'idle', true, 1.0);
       }
-    } else {
-      bot.walkPhase += dt * 2.4;
-      const breathe = Math.sin(bot.walkPhase) * 0.014;
-      bot.animPivot.position.y = breathe;
-      bot.animPivot.rotation.set(-bot.hitFlinch * 0.18, 0, 0);
 
-      if (bot.bones) {
-        bot.bones.leftLeg.setRotation(Vector3.Zero(), Space.LOCAL);
-        bot.bones.rightLeg.setRotation(Vector3.Zero(), Space.LOCAL);
-        bot.bones.spine.setRotation(
-          new Vector3(bot.hitFlinch * 0.2, 0, 0),
-          Space.LOCAL
-        );
-        bot.bones.leftArm.setRotation(
-          new Vector3(0.86 + breathe * 0.6, 0, -1.38),
-          Space.LOCAL
-        );
-        bot.bones.rightArm.setRotation(
-          new Vector3(0.76 + breathe * 0.6, 0, 1.3),
-          Space.LOCAL
-        );
-        bot.bones.head.setRotation(new Vector3(breathe * 1.2, 0, 0), Space.LOCAL);
-      }
+      bot.animPivot.rotation.set(-bot.hitFlinch * 0.14, 0, 0);
+      this.syncBoneMountedGun(bot);
     }
+  }
+
+  private syncBoneMountedGun(bot: BotEntity): void {
+    const m = bot.mixamo;
+    if (!m || !m.gunPivot || !m.rightHand || !m.leftHand) return;
+
+    m.rightHand.computeWorldMatrix(true);
+    m.leftHand.computeWorldMatrix(true);
+
+    const rightPos = m.rightHand.getAbsolutePosition();
+    const leftPos = m.leftHand.getAbsolutePosition();
+
+    // Anchor rifle grip at RightHand and aim barrel straight through LeftHand
+    m.gunPivot.position.copyFrom(rightPos);
+    const span = leftPos.subtract(rightPos);
+    if (span.lengthSquared() > 0.002) {
+      m.gunPivot.lookAt(leftPos);
+    }
+  }
+
+  private playMixamoState(
+    rig: MixamoRigController,
+    next: 'idle' | 'run' | 'death' | 'fire',
+    loop: boolean,
+    speed: number
+  ): void {
+    if (rig.currentState === next) return;
+    const group =
+      next === 'run'
+        ? rig.run
+        : next === 'death'
+          ? rig.death
+          : next === 'fire'
+            ? rig.fire
+            : rig.idle;
+    if (!group) return;
+
+    for (const ag of rig.allAnims) {
+      if (ag !== group) ag.stop();
+    }
+    group.start(loop, speed, group.from, group.to, false);
+    rig.currentState = next;
   }
 
   private findNearestVisibleTarget(
@@ -437,7 +472,13 @@ export class BotManager {
     bot.alive = true;
     bot.spawnShieldTimer = 1.5;
     bot.deathAnimTimer = 0;
+    bot.fireAnimTimer = 0;
     bot.root.setEnabled(true);
+    bot.mixamo?.gunPivot?.setEnabled(true);
+    if (bot.mixamo) {
+      bot.mixamo.currentState = 'death'; // force restart of idle
+      this.playMixamoState(bot.mixamo, 'idle', true, 1.0);
+    }
     bot.targetWaypoint =
       this.waypoints[Math.floor(Math.random() * this.waypoints.length)].clone();
   }
@@ -457,7 +498,7 @@ export class BotManager {
     animPivot.parent = root;
     animPivot.computeWorldMatrix(true);
 
-    // Team ring under feet
+    // Team ring under feet for instant Ally vs Enemy identification
     const ring = MeshBuilder.CreateTorus(
       `${id}_ring`,
       { diameter: 0.92, thickness: 0.045, tessellation: 20 },
@@ -469,27 +510,13 @@ export class BotManager {
     ring.isPickable = false;
 
     const hitMeshes: Array<{ mesh: AbstractMesh; zone: HitZone }> = [];
-    let bones: CharacterRigBones | null = null;
+    let mixamo: MixamoRigController | null = null;
 
     const customChar = await tryLoadCustomModel(this.scene, modelsConfig.character, `char_${id}`);
-    if (customChar) {
+    if (customChar && customChar.animationGroups.length > 0) {
       customChar.root.parent = animPivot;
       customChar.root.computeWorldMatrix(true);
 
-      // Auto-detect character forward (+Y in 3d_model.glb local space) and rotate cleanly to +Z
-      const sampleMesh = customChar.meshes.find((m) => m.getTotalVertices() > 0);
-      if (sampleMesh) {
-        sampleMesh.computeWorldMatrix(true);
-        const fwd = Vector3.TransformNormal(new Vector3(0, 1, 0), sampleMesh.getWorldMatrix());
-        fwd.y = 0;
-        if (fwd.lengthSquared() > 0.0001) {
-          fwd.normalize();
-          const angle = Math.atan2(fwd.x, fwd.z);
-          customChar.root.rotation.y -= angle;
-        }
-      }
-
-      customChar.root.computeWorldMatrix(true);
       const bb = customChar.root.getHierarchyBoundingVectors(true);
       const curH = Math.max(0.1, bb.max.y - bb.min.y);
       const scaleFactor = 1.78 / curH;
@@ -504,45 +531,47 @@ export class BotManager {
       customChar.root.position.z -= cz - pivotPos.z;
       customChar.root.position.y -= scaledBb.min.y - pivotPos.y;
 
-      // Build runtime 7-bone procedural skeleton for real leg/arm/torso animation
-      bones = this.attachProceduralSkeleton(id, customChar.meshes);
-
       for (const m of customChar.meshes) {
         if (m.getTotalVertices() === 0) continue;
-        m.isPickable = true;
+        m.isPickable = false; // Hitboxes handle Head / Chest / Limb zones accurately
         m.alwaysSelectAsActiveMesh = true;
         if (m.material instanceof PBRMaterial) {
-          m.material.environmentIntensity = 1.05;
+          m.material.environmentIntensity = 1.1;
           m.material.emissiveColor =
-            team === 'ALLY' ? new Color3(0.02, 0.07, 0.14) : new Color3(0.14, 0.02, 0.02);
+            team === 'ALLY' ? new Color3(0.02, 0.08, 0.16) : new Color3(0.16, 0.02, 0.02);
         }
         if (this.shadowGenerator) {
           this.shadowGenerator.addShadowCaster(m);
         }
-        const zone: HitZone = /head|hair|ribbon_1/i.test(m.name)
-          ? 'head'
-          : /upper_body|ribbon_2/i.test(m.name)
-            ? 'chest'
-            : 'limb';
-        hitMeshes.push({ mesh: m, zone });
       }
 
-      // Mount 3rd-person M416 rifle cleanly between bot's raised hands (strip Sketchfab skeleton/234m offset)
+      const findAnim = (re: RegExp) =>
+        customChar.animationGroups.find((ag) => re.test(ag.name)) ?? null;
+
+      const idleAnim = findAnim(/^idle$/i);
+      const runAnim = findAnim(/^run$/i);
+      const deathAnim = findAnim(/^death$/i);
+      const fireAnim = findAnim(/^fire$/i);
+
+      const rightHand =
+        customChar.transformNodes.find((n) => /mixamorig:RightHand$/i.test(n.name)) ?? null;
+      const leftHand =
+        customChar.transformNodes.find((n) => /mixamorig:LeftHand$/i.test(n.name)) ?? null;
+
+      // Load 3rd-person M416 detached from Sketchfab skeleton offset and tracked to RightHand -> LeftHand
+      let gunPivot: TransformNode | null = null;
       const rifle3p = await tryLoadCustomModel(
         this.scene,
         { file: 'm416_3p.glb', scale: 1 },
         `${id}_rifle`
       );
       if (rifle3p) {
-        const gunPivot = new TransformNode(`${id}_gun_pivot`, this.scene);
-        gunPivot.parent = animPivot;
-        gunPivot.position.set(0.02, 1.18, 0.36);
-
+        gunPivot = new TransformNode(`${id}_gun_pivot`, this.scene);
         for (const m of rifle3p.meshes) {
           if (m.getTotalVertices() === 0) continue;
           m.skeleton = null;
           m.parent = gunPivot;
-          m.position.set(0, 0, 0);
+          m.position.set(0, -0.05, 0.14);
           m.rotationQuaternion = null;
           m.rotation.set(0, 0, 0);
           m.scaling.set(0.022, 0.022, 0.022);
@@ -557,6 +586,52 @@ export class BotManager {
         }
         rifle3p.root.dispose();
       }
+
+      mixamo = {
+        allAnims: customChar.animationGroups,
+        idle: idleAnim,
+        run: runAnim,
+        death: deathAnim,
+        fire: fireAnim,
+        currentState: 'run', // force initial start of idle
+        rightHand,
+        leftHand,
+        gunPivot,
+      };
+      this.playMixamoState(mixamo, 'idle', true, 1.0);
+
+      // Invisible accurate Head / Chest / Limb hitboxes
+      const headHb = MeshBuilder.CreateSphere(`${id}_hb_head`, { diameter: 0.34 }, this.scene);
+      headHb.parent = animPivot;
+      headHb.position.y = 1.58;
+      headHb.isVisible = false;
+      headHb.isPickable = true;
+
+      const chestHb = MeshBuilder.CreateBox(
+        `${id}_hb_chest`,
+        { width: 0.54, height: 0.62, depth: 0.34 },
+        this.scene
+      );
+      chestHb.parent = animPivot;
+      chestHb.position.y = 1.12;
+      chestHb.isVisible = false;
+      chestHb.isPickable = true;
+
+      const legsHb = MeshBuilder.CreateBox(
+        `${id}_hb_legs`,
+        { width: 0.48, height: 0.74, depth: 0.32 },
+        this.scene
+      );
+      legsHb.parent = animPivot;
+      legsHb.position.y = 0.4;
+      legsHb.isVisible = false;
+      legsHb.isPickable = true;
+
+      hitMeshes.push(
+        { mesh: headHb, zone: 'head' },
+        { mesh: chestHb, zone: 'chest' },
+        { mesh: legsHb, zone: 'limb' }
+      );
     } else {
       const bodyMat = team === 'ALLY' ? this.allyMat : this.enemyMat;
       const torso = MeshBuilder.CreateBox(`${id}_torso`, { width: 0.5, height: 0.65, depth: 0.3 }, this.scene);
@@ -603,7 +678,7 @@ export class BotManager {
       team,
       root,
       animPivot,
-      bones,
+      mixamo,
       hitMeshes,
       hp: 100,
       maxHp: 100,
@@ -611,12 +686,12 @@ export class BotManager {
       respawnTimer: 0,
       spawnShieldTimer: 1.5,
       deathAnimTimer: 0,
+      fireAnimTimer: 0,
       kills: 0,
       deaths: 0,
       headshots: 0,
       yaw: startYaw,
       targetYaw: startYaw,
-      walkPhase: Math.random() * Math.PI * 2,
       isMoving: false,
       hitFlinch: 0,
       targetWaypoint:
@@ -631,90 +706,6 @@ export class BotManager {
     }
 
     return bot;
-  }
-
-  private attachProceduralSkeleton(id: string, meshes: AbstractMesh[]): CharacterRigBones {
-    const skeleton = new Skeleton(`skel_${id}`, `skel_${id}`, this.scene);
-
-    // Bone pivots in 3d_model.glb mesh-local cm coordinates (x=L/R, y=front/back, z=up)
-    const hips = new Bone('hips', skeleton, null, Matrix.Translation(0, 0, 95));
-    const spine = new Bone('spine', skeleton, hips, Matrix.Translation(0, 0, 10));
-    const head = new Bone('head', skeleton, spine, Matrix.Translation(0, 1, 47));
-    const leftArm = new Bone('leftArm', skeleton, spine, Matrix.Translation(-16, 2, 35));
-    const rightArm = new Bone('rightArm', skeleton, spine, Matrix.Translation(16, 2, 35));
-    const leftLeg = new Bone('leftLeg', skeleton, hips, Matrix.Translation(-9, 0, -3));
-    const rightLeg = new Bone('rightLeg', skeleton, hips, Matrix.Translation(9, 0, -3));
-
-    skeleton.prepare();
-
-    for (const m of meshes) {
-      if (!(m instanceof Mesh) || m.getTotalVertices() === 0) continue;
-      const positions = m.getVerticesData(VertexBuffer.PositionKind);
-      if (!positions) continue;
-
-      const vCount = positions.length / 3;
-      const indices = new Float32Array(vCount * 4);
-      const weights = new Float32Array(vCount * 4);
-
-      const isHeadPart = /head|hair|ribbon_1/i.test(m.name);
-      const isUpperPart = /upper_body|ribbon_2/i.test(m.name);
-
-      for (let i = 0; i < vCount; i++) {
-        const vx = positions[i * 3];
-        const vz = positions[i * 3 + 2];
-        const o = i * 4;
-
-        if (isHeadPart) {
-          indices[o] = 2; // head
-          weights[o] = 1;
-        } else if (isUpperPart) {
-          // Smooth shoulder blend between torso (spine=1) and leftArm(3)/rightArm(4)
-          if (vx < -13) {
-            const t = Math.min(1, (-vx - 13) / 7);
-            indices[o] = 3;
-            weights[o] = t;
-            indices[o + 1] = 1;
-            weights[o + 1] = 1 - t;
-          } else if (vx > 13) {
-            const t = Math.min(1, (vx - 13) / 7);
-            indices[o] = 4;
-            weights[o] = t;
-            indices[o + 1] = 1;
-            weights[o + 1] = 1 - t;
-          } else {
-            indices[o] = 1; // spine
-            weights[o] = 1;
-          }
-        } else {
-          // Legs / shoes / lower ribbons: smooth hip blend around z=86..98
-          const legBone = vx < 0 ? 5 : 6;
-          if (vz > 98) {
-            indices[o] = 0; // hips
-            weights[o] = 1;
-          } else if (vz > 86) {
-            const legW = (98 - vz) / 12;
-            indices[o] = legBone;
-            weights[o] = legW;
-            indices[o + 1] = 0;
-            weights[o + 1] = 1 - legW;
-          } else {
-            indices[o] = legBone;
-            weights[o] = 1;
-          }
-        }
-      }
-
-      m.numBoneInfluencers = 2;
-      m.setVerticesData(VertexBuffer.MatricesIndicesKind, indices, false);
-      m.setVerticesData(VertexBuffer.MatricesWeightsKind, weights, false);
-      m.skeleton = skeleton;
-    }
-
-    // Put arms into tactical raised rifle-holding pose right away
-    leftArm.setRotation(new Vector3(0.86, 0, -1.38), Space.LOCAL);
-    rightArm.setRotation(new Vector3(0.76, 0, 1.3), Space.LOCAL);
-
-    return { skeleton, hips, spine, head, leftArm, rightArm, leftLeg, rightLeg };
   }
 
   private lerpAngle(a: number, b: number, t: number): number {
