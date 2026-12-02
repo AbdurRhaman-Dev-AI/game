@@ -33,6 +33,12 @@ interface MeshWithOrigMat {
   origMat: Material | null;
 }
 
+interface ScopeMountRig {
+  root: TransformNode;
+  groups: Record<OpticMode, TransformNode>;
+  bodyMeshes: AbstractMesh[];
+}
+
 interface ViewModelRig {
   root: TransformNode;
   isCustomAnimated: boolean;
@@ -48,6 +54,7 @@ interface ViewModelRig {
   gloveMeshes: MeshWithOrigMat[];
   gunMeshes: MeshWithOrigMat[];
   customHk416Pivot: TransformNode | null;
+  scopeRig: ScopeMountRig | null;
   magNode: AbstractMesh | null;
   magRestPos: Vector3;
   hipPos: Vector3;
@@ -58,7 +65,7 @@ interface ViewModelRig {
 export class WeaponSystem {
   public activeId: WeaponId = 'm416';
   public states: Record<WeaponId, WeaponRuntimeState>;
-  public opticMode: OpticMode = '2X_SCOPE';
+  public opticMode: OpticMode = 'RED_DOT';
   public isAds = false;
   public adsAlpha = 0;
   public isReloading = false;
@@ -172,6 +179,25 @@ export class WeaponSystem {
           gm.mesh.material = gunMat;
         }
       }
+
+      // Match all 3D mounted scope housings to the active gun skin & color
+      if (rig.scopeRig) {
+        for (const sm of rig.scopeRig.bodyMeshes) {
+          sm.material = gunMat;
+        }
+      }
+    }
+    this.syncOpticMeshes();
+  }
+
+  public syncOpticMeshes(): void {
+    const m4Rig = this.rigs.m416;
+    if (!m4Rig?.scopeRig) return;
+    const isCustomHk416 = Boolean(m4Rig.customHk416Pivot?.isEnabled());
+    // Adjust height slightly so scope sits flush on either HK416 White/Red rail or M4_D rail
+    m4Rig.scopeRig.root.position.set(0, isCustomHk416 ? 7.6 : 6.4, 2.5);
+    for (const mode of Object.keys(m4Rig.scopeRig.groups) as OpticMode[]) {
+      m4Rig.scopeRig.groups[mode].setEnabled(mode === this.opticMode);
     }
   }
 
@@ -212,9 +238,20 @@ export class WeaponSystem {
   public getTargetFov(baseFov: number): number {
     if (!this.isAds) return baseFov;
     if (this.activeId === 'pistol') return 66;
-    if (this.opticMode === '4X_SCOPE') return 22;
-    if (this.opticMode === '2X_SCOPE') return 38;
-    return 58;
+    switch (this.opticMode) {
+      case 'IRON':
+        return 60;
+      case 'RED_DOT':
+        return 52;
+      case 'SCOPE_2X':
+        return 40;
+      case 'SCOPE_3X':
+        return 30;
+      case 'SCOPE_4X':
+        return 22;
+      case 'SCOPE_6X':
+        return 15;
+    }
   }
 
   public getSpreadDegrees(stance: Stance, moveRatio: number): number {
@@ -415,7 +452,10 @@ export class WeaponSystem {
 
     const rig = this.rigs[this.activeId];
     const scopeActive =
-      this.activeId === 'm416' && this.opticMode !== 'RED_DOT' && this.adsAlpha > 0.72;
+      this.activeId === 'm416' &&
+      this.opticMode !== 'IRON' &&
+      this.opticMode !== 'RED_DOT' &&
+      this.adsAlpha > 0.72;
 
     if (rig) {
       if (rig.anims.fire && !scopeActive) {
@@ -537,7 +577,10 @@ export class WeaponSystem {
 
   private syncRigVisibility(): void {
     const scopeHidingWeapon =
-      this.activeId === 'm416' && this.opticMode !== 'RED_DOT' && this.adsAlpha > 0.72;
+      this.activeId === 'm416' &&
+      this.opticMode !== 'IRON' &&
+      this.opticMode !== 'RED_DOT' &&
+      this.adsAlpha > 0.72;
 
     for (const id of ['m416', 'pistol'] as WeaponId[]) {
       const rig = this.rigs[id];
@@ -611,7 +654,7 @@ export class WeaponSystem {
       wrapper.computeWorldMatrix(true);
       loaded.root.computeWorldMatrix(true);
 
-      // Auto-align weapon bone relative to camera eye
+      // Auto-align weapon bone relative to camera eye (lowered slightly for wider view like STRIKECORE)
       let hipPos = new Vector3(...(cfg.position ?? [-0.011, -1.56, 0.14]));
       const gunJoint = loaded.transformNodes.find((n) => /main_j/i.test(n.name));
       if (gunJoint) {
@@ -619,16 +662,15 @@ export class WeaponSystem {
         const rel = gunJoint.getAbsolutePosition().subtract(wrapper.getAbsolutePosition());
         const targetPos =
           weaponId === 'm416'
-            ? new Vector3(0.068, -0.092, 0.28)
-            : new Vector3(0.085, -0.085, 0.30);
+            ? new Vector3(0.095, -0.125, 0.29)
+            : new Vector3(0.1, -0.115, 0.31);
         hipPos = targetPos.subtract(rel);
       }
 
-      const adsDelta = new Vector3(...(cfg.adsPosition ?? [-0.068, 0.036, 0.06]));
       const adsPos =
         weaponId === 'm416'
-          ? hipPos.add(adsDelta)
-          : new Vector3(hipPos.x - 0.085, hipPos.y + 0.036, hipPos.z + 0.05);
+          ? new Vector3(hipPos.x - 0.095, hipPos.y + 0.068, hipPos.z + 0.04)
+          : new Vector3(hipPos.x - 0.1, hipPos.y + 0.062, hipPos.z + 0.04);
 
       wrapper.position.copyFrom(hipPos);
 
@@ -682,6 +724,15 @@ export class WeaponSystem {
         }
       }
 
+      // Build 3D mountable optics (No-Scope, Red Dot, 2x, 3x, 4x, 6x) on Main_j_049 top rail
+      let scopeRig: ScopeMountRig | null = null;
+      if (weaponId === 'm416') {
+        const mainBone = loaded.transformNodes.find((n) => /Main_j_049/i.test(n.name));
+        if (mainBone) {
+          scopeRig = this.buildScopeMountRig(mainBone);
+        }
+      }
+
       return {
         root: wrapper,
         isCustomAnimated: loaded.animationGroups.length > 0,
@@ -697,12 +748,13 @@ export class WeaponSystem {
         gloveMeshes,
         gunMeshes,
         customHk416Pivot,
+        scopeRig,
         magNode: loaded.magNode,
         magRestPos: loaded.magNode ? loaded.magNode.position.clone() : Vector3.Zero(),
         hipPos,
         adsPos,
         muzzleOffset:
-          weaponId === 'm416' ? new Vector3(0.07, -0.04, 0.56) : new Vector3(0.08, -0.04, 0.42),
+          weaponId === 'm416' ? new Vector3(0.09, -0.06, 0.56) : new Vector3(0.09, -0.05, 0.42),
       };
     }
 
@@ -740,11 +792,148 @@ export class WeaponSystem {
       gloveMeshes: [],
       gunMeshes: [],
       customHk416Pivot: null,
+      scopeRig: null,
       magNode: mag,
       magRestPos: mag.position.clone(),
       hipPos,
       adsPos: new Vector3(0, -0.06, 0.34),
       muzzleOffset: new Vector3(0, 0.015, 0.52),
+    };
+  }
+
+  private buildScopeMountRig(mainBone: TransformNode): ScopeMountRig {
+    const root = new TransformNode('fpp_scope_rail', this.scene);
+    root.parent = mainBone;
+    root.position.set(0, 7.6, 2.5); // sits flush on top rail in cm space
+
+    const bodyMeshes: AbstractMesh[] = [];
+
+    const lensMat = new StandardMaterial('scope_lens_glass', this.scene);
+    lensMat.diffuseColor = new Color3(0.15, 0.45, 0.65);
+    lensMat.emissiveColor = new Color3(0.05, 0.16, 0.28);
+    lensMat.alpha = 0.35;
+    lensMat.disableLighting = true;
+
+    const redDotMat = new StandardMaterial('scope_red_dot_glow', this.scene);
+    redDotMat.emissiveColor = new Color3(1, 0.12, 0.18);
+    redDotMat.disableLighting = true;
+
+    const makePart = (
+      parent: TransformNode,
+      name: string,
+      w: number,
+      h: number,
+      d: number,
+      x: number,
+      y: number,
+      z: number,
+      isBody = true
+    ) => {
+      const box = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, this.scene);
+      box.parent = parent;
+      box.position.set(x, y, z);
+      box.isPickable = false;
+      box.alwaysSelectAsActiveMesh = true;
+      if (isBody) bodyMeshes.push(box);
+      return box;
+    };
+
+    const makeCyl = (
+      parent: TransformNode,
+      name: string,
+      diam: number,
+      len: number,
+      y: number,
+      z: number,
+      isBody = true
+    ) => {
+      const cyl = MeshBuilder.CreateCylinder(
+        name,
+        { diameter: diam, height: len, tessellation: 16 },
+        this.scene
+      );
+      cyl.parent = parent;
+      cyl.rotation.x = Math.PI / 2;
+      cyl.position.set(0, y, z);
+      cyl.isPickable = false;
+      cyl.alwaysSelectAsActiveMesh = true;
+      if (isBody) bodyMeshes.push(cyl);
+      return cyl;
+    };
+
+    // 1. IRON (No-Scope: empty group)
+    const gIron = new TransformNode('scope_iron', this.scene);
+    gIron.parent = root;
+
+    // 2. RED_DOT (Open Reflex Holographic Sight + Red Dot inside lens)
+    const gRed = new TransformNode('scope_red_dot', this.scene);
+    gRed.parent = root;
+    makePart(gRed, 'rd_base', 3.4, 1.1, 6.2, 0, 0.55, 0);
+    makePart(gRed, 'rd_post_l', 0.55, 3.0, 2.2, -1.45, 2.3, 0);
+    makePart(gRed, 'rd_post_r', 0.55, 3.0, 2.2, 1.45, 2.3, 0);
+    makePart(gRed, 'rd_top', 3.45, 0.55, 2.2, 0, 3.65, 0);
+    const rdGlass = makePart(gRed, 'rd_glass', 2.4, 2.4, 0.15, 0, 2.3, 0, false);
+    rdGlass.material = lensMat;
+    const rdDot = MeshBuilder.CreateSphere('rd_reticle', { diameter: 0.22 }, this.scene);
+    rdDot.parent = gRed;
+    rdDot.position.set(0, 2.3, 0.15);
+    rdDot.material = redDotMat;
+    rdDot.isPickable = false;
+    rdDot.alwaysSelectAsActiveMesh = true;
+
+    // 3. SCOPE_2X (Compact 2x Prism)
+    const g2x = new TransformNode('scope_2x', this.scene);
+    g2x.parent = root;
+    makePart(g2x, 's2_mount', 2.8, 1.6, 5.5, 0, 0.8, 0);
+    makeCyl(g2x, 's2_tube', 3.4, 9.0, 2.8, 0);
+    makeCyl(g2x, 's2_bell', 4.1, 2.8, 2.8, 4.8);
+    const s2Lens = makeCyl(g2x, 's2_lens', 3.1, 0.2, 2.8, -4.5, false);
+    s2Lens.material = lensMat;
+
+    // 4. SCOPE_3X (3x Tactical Mid-Range Scope)
+    const g3x = new TransformNode('scope_3x', this.scene);
+    g3x.parent = root;
+    makePart(g3x, 's3_mount', 2.8, 1.6, 7.5, 0, 0.8, 0);
+    makeCyl(g3x, 's3_tube', 3.1, 13.0, 2.8, 0.5);
+    makeCyl(g3x, 's3_bell', 4.3, 3.8, 2.8, 7.5);
+    makePart(g3x, 's3_turret', 1.4, 1.1, 1.4, 0, 4.6, 0.5);
+    const s3Lens = makeCyl(g3x, 's3_lens', 2.9, 0.2, 2.8, -6.0, false);
+    s3Lens.material = lensMat;
+
+    // 5. SCOPE_4X (4x ACOG Scope with top fiber bar)
+    const g4x = new TransformNode('scope_4x', this.scene);
+    g4x.parent = root;
+    makePart(g4x, 's4_mount', 2.9, 1.6, 8.2, 0, 0.8, 0);
+    makeCyl(g4x, 's4_tube', 3.6, 13.5, 2.9, 0.5);
+    makeCyl(g4x, 's4_bell', 4.7, 4.0, 2.9, 7.8);
+    const s4Fiber = makePart(g4x, 's4_fiber', 0.65, 0.65, 6.5, 0, 5.0, 2.0, false);
+    s4Fiber.material = redDotMat;
+    const s4Lens = makeCyl(g4x, 's4_lens', 3.3, 0.2, 2.9, -6.3, false);
+    s4Lens.material = lensMat;
+
+    // 6. SCOPE_6X (Long 6x Sniper Scope)
+    const g6x = new TransformNode('scope_6x', this.scene);
+    g6x.parent = root;
+    makePart(g6x, 's6_mount_f', 2.8, 1.8, 2.4, 0, 0.9, 4.2);
+    makePart(g6x, 's6_mount_r', 2.8, 1.8, 2.4, 0, 0.9, -3.2);
+    makeCyl(g6x, 's6_tube', 3.0, 19.5, 3.0, 1.5);
+    makeCyl(g6x, 's6_bell', 5.0, 5.2, 3.0, 11.8);
+    makeCyl(g6x, 's6_eye', 3.9, 3.2, 3.0, -7.8);
+    makePart(g6x, 's6_turret', 1.6, 1.3, 1.6, 0, 4.8, 1.5);
+    const s6Lens = makeCyl(g6x, 's6_lens', 3.6, 0.2, 3.0, -9.4, false);
+    s6Lens.material = lensMat;
+
+    return {
+      root,
+      groups: {
+        IRON: gIron,
+        RED_DOT: gRed,
+        SCOPE_2X: g2x,
+        SCOPE_3X: g3x,
+        SCOPE_4X: g4x,
+        SCOPE_6X: g6x,
+      },
+      bodyMeshes,
     };
   }
 
@@ -777,6 +966,7 @@ export class WeaponSystem {
       gloveMeshes: [],
       gunMeshes: [],
       customHk416Pivot: null,
+      scopeRig: null,
       magNode: mag,
       magRestPos: mag.position.clone(),
       hipPos,
@@ -809,8 +999,16 @@ export class WeaponSystem {
     } else if (e.code === 'KeyR') {
       this.startReload();
     } else if (e.code === 'KeyV') {
-      const order: OpticMode[] = ['2X_SCOPE', '4X_SCOPE', 'RED_DOT'];
+      const order: OpticMode[] = [
+        'IRON',
+        'RED_DOT',
+        'SCOPE_2X',
+        'SCOPE_3X',
+        'SCOPE_4X',
+        'SCOPE_6X',
+      ];
       this.opticMode = order[(order.indexOf(this.opticMode) + 1) % order.length];
+      this.syncOpticMeshes();
     } else if (e.code === 'KeyB') {
       const def = this.getActiveDef();
       if (def.fireModes.length > 1) {

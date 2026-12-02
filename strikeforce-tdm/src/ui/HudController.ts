@@ -127,14 +127,16 @@ export class HudController {
     if (this.dom.arFill) this.dom.arFill.style.width = `${(snap.armor / 50) * 100}%`;
 
     this.setText('weaponName', snap.activeWeapon.name);
+    const opticLabelMap: Record<HudSnapshot['opticMode'], string> = {
+      IRON: 'No-Scope [V]',
+      RED_DOT: 'Red Dot [V]',
+      SCOPE_2X: '2x Scope [V]',
+      SCOPE_3X: '3x Scope [V]',
+      SCOPE_4X: '4x Scope [V]',
+      SCOPE_6X: '6x Scope [V]',
+    };
     const opticLabel =
-      snap.activeWeapon.id === 'm416'
-        ? snap.opticMode === '4X_SCOPE'
-          ? ' · 4x Scope [V]'
-          : snap.opticMode === '2X_SCOPE'
-            ? ' · 2x Scope [V]'
-            : ' · Red Dot [V]'
-        : '';
+      snap.activeWeapon.id === 'm416' ? ` · ${opticLabelMap[snap.opticMode]}` : '';
     this.setText(
       'weaponMeta',
       `[${snap.activeState.fireMode}]${snap.activeWeapon.fireModes.length > 1 ? ' · [B] Mode' : ''}${opticLabel}`
@@ -145,9 +147,10 @@ export class HudController {
     this.dom.slot1?.classList.toggle('active', snap.activeWeapon.id === 'm416');
     this.dom.slot2?.classList.toggle('active', snap.activeWeapon.id === 'pistol');
 
-    // Tactical Scope Overlay (opens when ADS > 0.72 in 2x/4x Scope mode)
+    // Tactical Scope Overlay (opens when ADS > 0.72 in 2x/3x/4x/6x Scope mode)
     const showScope =
       snap.activeWeapon.id === 'm416' &&
+      snap.opticMode !== 'IRON' &&
       snap.opticMode !== 'RED_DOT' &&
       snap.adsAlpha > 0.72 &&
       snap.respawnSec === 0 &&
@@ -155,7 +158,13 @@ export class HudController {
     if (this.dom.scopeOverlay) {
       this.dom.scopeOverlay.classList.toggle('hidden', !showScope);
       if (showScope) {
-        this.setText('scopeBadge', snap.opticMode === '4X_SCOPE' ? '4.0x ACOG' : '2.0x PRISM');
+        const badgeMap: Record<string, string> = {
+          SCOPE_2X: '2.0x PRISM',
+          SCOPE_3X: '3.0x TACTICAL',
+          SCOPE_4X: '4.0x ACOG',
+          SCOPE_6X: '6.0x SNIPER',
+        };
+        this.setText('scopeBadge', badgeMap[snap.opticMode] ?? '2.0x PRISM');
       }
     }
 
@@ -325,7 +334,7 @@ export class HudController {
                 <div><b>Q / E</b> Lean Peek</div>
                 <div><b>LMB</b> Shoot</div>
                 <div><b>RMB</b> Scope / ADS</div>
-                <div><b>V</b> Swap 2x/4x/Dot</div>
+                <div><b>V</b> Optic (No-Scope/Dot/2x/3x/4x/6x)</div>
                 <div><b>R</b> Reload</div>
                 <div><b>1 / 2 / X</b> Gun Switch</div>
                 <div><b>B</b> Auto / Single Fire</div>

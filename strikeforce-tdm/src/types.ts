@@ -2,7 +2,13 @@ export type Team = 'ALLY' | 'ENEMY';
 export type Stance = 'STAND' | 'CROUCH' | 'SLIDE';
 export type WeaponId = 'm416' | 'pistol';
 export type FireMode = 'AUTO' | 'SINGLE';
-export type OpticMode = '2X_SCOPE' | '4X_SCOPE' | 'RED_DOT';
+export type OpticMode =
+  | 'IRON'
+  | 'RED_DOT'
+  | 'SCOPE_2X'
+  | 'SCOPE_3X'
+  | 'SCOPE_4X'
+  | 'SCOPE_6X';
 export type Difficulty = 'EASY' | 'NORMAL' | 'PRO';
 export type QualityPreset = 'LOW' | 'MEDIUM' | 'HIGH';
 export type CharacterSkinId = 'BIG_TIME' | 'CRIMSON' | 'ARCTIC' | 'OPERATOR';
