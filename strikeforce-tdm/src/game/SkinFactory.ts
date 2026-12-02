@@ -142,17 +142,16 @@ export function createHandSuitMaterial(
     }
   }
 
-  // Glowing Spider-Man Big-Time tactical stripes
+  // Glowing Spider-Man Big-Time tactical stripes & chevrons (high coverage across UVs)
   ctx.strokeStyle = spec.accentHex;
-  ctx.lineWidth = isGlove ? 5 : 7;
-  ctx.beginPath();
-  ctx.moveTo(0, 48);
-  ctx.lineTo(size, 48);
-  ctx.moveTo(0, 128);
-  ctx.lineTo(size, 168);
-  ctx.moveTo(0, 208);
-  ctx.lineTo(size, 208);
-  ctx.stroke();
+  ctx.lineWidth = isGlove ? 7 : 9;
+  for (let y = 24; y < size; y += 52) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(size * 0.5, y + 18);
+    ctx.lineTo(size, y);
+    ctx.stroke();
+  }
 
   albedo.update();
   mat.albedoTexture = albedo;
@@ -168,15 +167,14 @@ export function createHandSuitMaterial(
     ectx.fillStyle = '#000000';
     ectx.fillRect(0, 0, size, size);
     ectx.strokeStyle = spec.accentHex;
-    ectx.lineWidth = isGlove ? 4 : 6;
-    ectx.beginPath();
-    ectx.moveTo(0, 48);
-    ectx.lineTo(size, 48);
-    ectx.moveTo(0, 128);
-    ectx.lineTo(size, 168);
-    ectx.moveTo(0, 208);
-    ectx.lineTo(size, 208);
-    ectx.stroke();
+    ectx.lineWidth = isGlove ? 6 : 8;
+    for (let y = 24; y < size; y += 52) {
+      ectx.beginPath();
+      ectx.moveTo(0, y);
+      ectx.lineTo(size * 0.5, y + 18);
+      ectx.lineTo(size, y);
+      ectx.stroke();
+    }
     emTex.update();
 
     mat.emissiveTexture = emTex;
@@ -212,15 +210,15 @@ export function createGunSkinMaterial(scene: Scene, skinId: GunSkinId): PBRMater
     ctx.fill();
   }
 
-  // Accent tactical pin-stripes
+  // Accent tactical pin-stripes (bold & repeated so pistols and rifles both pop)
   ctx.strokeStyle = spec.accentHex;
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(0, 88);
-  ctx.lineTo(size, 88);
-  ctx.moveTo(0, 172);
-  ctx.lineTo(size, 172);
-  ctx.stroke();
+  ctx.lineWidth = 7;
+  for (let y = 32; y < size; y += 64) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(size, y);
+    ctx.stroke();
+  }
 
   albedo.update();
   mat.albedoTexture = albedo;
@@ -231,16 +229,16 @@ export function createGunSkinMaterial(scene: Scene, skinId: GunSkinId): PBRMater
     ectx.fillStyle = '#000000';
     ectx.fillRect(0, 0, size, size);
     ectx.strokeStyle = spec.accentHex;
-    ectx.lineWidth = 4;
-    ectx.beginPath();
-    ectx.moveTo(0, 88);
-    ectx.lineTo(size, 88);
-    ectx.moveTo(0, 172);
-    ectx.lineTo(size, 172);
-    ectx.stroke();
+    ectx.lineWidth = 6;
+    for (let y = 32; y < size; y += 64) {
+      ectx.beginPath();
+      ectx.moveTo(0, y);
+      ectx.lineTo(size, y);
+      ectx.stroke();
+    }
     emTex.update();
     mat.emissiveTexture = emTex;
-    mat.emissiveColor = new Color3(0.85, 0.85, 0.85);
+    mat.emissiveColor = new Color3(0.95, 0.95, 0.95);
   }
 
   return mat;

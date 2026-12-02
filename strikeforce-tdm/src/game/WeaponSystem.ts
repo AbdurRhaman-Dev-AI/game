@@ -638,11 +638,12 @@ export class WeaponSystem {
 
       for (const m of loaded.meshes) {
         if (m.getTotalVertices() === 0) continue;
-        if (/Hand_Mesh_Hand/i.test(m.name)) {
+        const tag = `${m.name} ${m.material?.name ?? ''}`;
+        if (/hand_d|hand_mesh_hand/i.test(tag)) {
           handMeshes.push({ mesh: m, origMat: m.material });
-        } else if (/Hand_Mesh_Glove/i.test(m.name)) {
+        } else if (/glove_d|hand_mesh_glove/i.test(tag)) {
           gloveMeshes.push({ mesh: m, origMat: m.material });
-        } else if (/M4_D|Mark23_D/i.test(m.name)) {
+        } else if (/m4_d|mark23_d|main_m4|mag1|mag2|bolt|trigger|safety|side_mark23|main_mark23|mag_mark23/i.test(tag)) {
           gunMeshes.push({ mesh: m, origMat: m.material });
         }
       }
@@ -659,7 +660,7 @@ export class WeaponSystem {
         if (mainBone && customM4) {
           customHk416Pivot = new TransformNode('fpp_hk416_pivot', this.scene);
           customHk416Pivot.parent = mainBone;
-          customHk416Pivot.position.set(-0.02, -15.58, 2.83);
+          customHk416Pivot.position.set(-0.02, -13.2, 6.2);
           for (const m of customM4.meshes) {
             if (m.getTotalVertices() === 0) continue;
             m.skeleton = null;
@@ -667,7 +668,7 @@ export class WeaponSystem {
             m.position.set(0, 0, 0);
             m.rotationQuaternion = null;
             m.rotation.set(0, 0, 0);
-            m.scaling.set(2.25, 2.25, 2.25);
+            m.scaling.set(1.85, 1.85, 1.85);
             m.isPickable = false;
             m.alwaysSelectAsActiveMesh = true;
             if (m.material) {
