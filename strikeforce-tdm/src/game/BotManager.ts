@@ -548,10 +548,10 @@ export class BotManager {
       const findAnim = (re: RegExp) =>
         customChar.animationGroups.find((ag) => re.test(ag.name)) ?? null;
 
-      const idleAnim = findAnim(/^idle$/i);
-      const runAnim = findAnim(/^run$/i);
-      const deathAnim = findAnim(/^death$/i);
-      const fireAnim = findAnim(/^fire$/i);
+      const idleAnim = findAnim(/idle$/i);
+      const runAnim = findAnim(/run$/i);
+      const deathAnim = findAnim(/death$/i);
+      const fireAnim = findAnim(/fire$/i);
 
       const rightHand =
         customChar.transformNodes.find((n) => /mixamorig:RightHand$/i.test(n.name)) ?? null;
