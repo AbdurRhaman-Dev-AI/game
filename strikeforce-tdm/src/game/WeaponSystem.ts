@@ -514,7 +514,16 @@ export class WeaponSystem {
     const rig = this.rigs[this.activeId];
     if (!rig) return;
 
-    const basePos = Vector3.Lerp(rig.hipPos, rig.adsPos, this.adsAlpha);
+    let adsTarget = rig.adsPos;
+    if (this.activeId === 'm416') {
+      const isCustom = Boolean(rig.customHk416Pivot?.isEnabled());
+      const yLift =
+        this.opticMode === 'IRON'
+          ? isCustom ? 0.05 : 0.027
+          : isCustom ? 0.026 : 0.038;
+      adsTarget = new Vector3(rig.adsPos.x, rig.hipPos.y + yLift, rig.adsPos.z);
+    }
+    const basePos = Vector3.Lerp(rig.hipPos, adsTarget, this.adsAlpha);
 
     const bobSpeed = isSprinting ? 12.5 : 8.5;
     if (moveRatio > 0.05 && stance !== 'SLIDE') {
