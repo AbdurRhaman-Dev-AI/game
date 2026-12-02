@@ -571,10 +571,10 @@ export class BotManager {
           if (m.getTotalVertices() === 0) continue;
           m.skeleton = null;
           m.parent = gunPivot;
-          m.position.set(0, -0.05, 0.14);
+          m.position.set(0, -0.135, 0.07);
           m.rotationQuaternion = null;
           m.rotation.set(0, 0, 0);
-          m.scaling.set(0.022, 0.022, 0.022);
+          m.scaling.set(0.021, 0.021, 0.021);
           m.isPickable = false;
           m.alwaysSelectAsActiveMesh = true;
           if (m.material) {
