@@ -3,6 +3,7 @@ import {
   AnimationGroup,
   Camera,
   Color3,
+  Material,
   Mesh,
   MeshBuilder,
   PBRMaterial,
@@ -14,7 +15,9 @@ import {
 } from '@babylonjs/core';
 import type { AudioEngine } from '../audio/AudioEngine';
 import type {
+  CharacterSkinId,
   CustomModelsConfig,
+  GunSkinId,
   OpticMode,
   Stance,
   WeaponDefinition,
@@ -22,7 +25,13 @@ import type {
   WeaponRuntimeState,
 } from '../types';
 import { tryLoadCustomModel } from './ModelLoader';
+import { createGunSkinMaterial, createHandSuitMaterial } from './SkinFactory';
 import { WEAPONS } from './WeaponsData';
+
+interface MeshWithOrigMat {
+  mesh: AbstractMesh;
+  origMat: Material | null;
+}
 
 interface ViewModelRig {
   root: TransformNode;
@@ -35,6 +44,10 @@ interface ViewModelRig {
     reloadEmpty: AnimationGroup | null;
     holster: AnimationGroup | null;
   };
+  handMeshes: MeshWithOrigMat[];
+  gloveMeshes: MeshWithOrigMat[];
+  gunMeshes: MeshWithOrigMat[];
+  customHk416Pivot: TransformNode | null;
   magNode: AbstractMesh | null;
   magRestPos: Vector3;
   hipPos: Vector3;
@@ -114,12 +127,52 @@ export class WeaponSystem {
     this.bindEvents();
   }
 
-  public async initModels(modelsConfig: CustomModelsConfig): Promise<void> {
+  public async initModels(
+    modelsConfig: CustomModelsConfig,
+    characterSkin: CharacterSkinId,
+    gunSkin: GunSkinId
+  ): Promise<void> {
     this.rigs.m416 = await this.buildOrLoadRig('m416', modelsConfig.m416Fpp);
     this.rigs.pistol = await this.buildOrLoadRig('pistol', modelsConfig.pistolFpp);
+    this.applySkins(characterSkin, gunSkin);
     this.poseRigIdle(this.rigs.m416);
     this.poseRigIdle(this.rigs.pistol);
     this.syncRigVisibility();
+  }
+
+  public applySkins(characterSkin: CharacterSkinId, gunSkin: GunSkinId): void {
+    const sleeveMat =
+      characterSkin === 'OPERATOR'
+        ? null
+        : createHandSuitMaterial(this.scene, characterSkin, false);
+    const gloveMat =
+      characterSkin === 'OPERATOR'
+        ? null
+        : createHandSuitMaterial(this.scene, characterSkin, true);
+    const gunMat = createGunSkinMaterial(this.scene, gunSkin);
+
+    for (const id of ['m416', 'pistol'] as WeaponId[]) {
+      const rig = this.rigs[id];
+      if (!rig) continue;
+
+      for (const h of rig.handMeshes) {
+        h.mesh.material = sleeveMat ?? h.origMat;
+      }
+      for (const g of rig.gloveMeshes) {
+        g.mesh.material = gloveMat ?? g.origMat;
+      }
+
+      const useCustomHk416 = id === 'm416' && gunSkin === 'HK416_CUSTOM' && rig.customHk416Pivot;
+      if (rig.customHk416Pivot) {
+        rig.customHk416Pivot.setEnabled(Boolean(useCustomHk416));
+      }
+      for (const gm of rig.gunMeshes) {
+        gm.mesh.isVisible = !useCustomHk416;
+        if (!useCustomHk416) {
+          gm.mesh.material = gunMat;
+        }
+      }
+    }
   }
 
   public resetAmmo(): void {
@@ -579,6 +632,55 @@ export class WeaponSystem {
 
       wrapper.position.copyFrom(hipPos);
 
+      const handMeshes: MeshWithOrigMat[] = [];
+      const gloveMeshes: MeshWithOrigMat[] = [];
+      const gunMeshes: MeshWithOrigMat[] = [];
+
+      for (const m of loaded.meshes) {
+        if (m.getTotalVertices() === 0) continue;
+        if (/Hand_Mesh_Hand/i.test(m.name)) {
+          handMeshes.push({ mesh: m, origMat: m.material });
+        } else if (/Hand_Mesh_Glove/i.test(m.name)) {
+          gloveMeshes.push({ mesh: m, origMat: m.material });
+        } else if (/M4_D|Mark23_D/i.test(m.name)) {
+          gunMeshes.push({ mesh: m, origMat: m.material });
+        }
+      }
+
+      // Mount custom White/Red M416 model skin onto Main_j_049 bone when weaponId === 'm416'
+      let customHk416Pivot: TransformNode | null = null;
+      if (weaponId === 'm416') {
+        const mainBone = loaded.transformNodes.find((n) => /Main_j_049/i.test(n.name));
+        const customM4 = await tryLoadCustomModel(
+          this.scene,
+          { file: 'm416_3p.glb', scale: 1 },
+          'fpp_custom_hk416'
+        );
+        if (mainBone && customM4) {
+          customHk416Pivot = new TransformNode('fpp_hk416_pivot', this.scene);
+          customHk416Pivot.parent = mainBone;
+          customHk416Pivot.position.set(-0.02, -15.58, 2.83);
+          for (const m of customM4.meshes) {
+            if (m.getTotalVertices() === 0) continue;
+            m.skeleton = null;
+            m.parent = customHk416Pivot;
+            m.position.set(0, 0, 0);
+            m.rotationQuaternion = null;
+            m.rotation.set(0, 0, 0);
+            m.scaling.set(2.25, 2.25, 2.25);
+            m.isPickable = false;
+            m.alwaysSelectAsActiveMesh = true;
+            if (m.material) {
+              m.material.backFaceCulling = false;
+              if (m.material instanceof PBRMaterial) {
+                m.material.environmentIntensity = 1.15;
+              }
+            }
+          }
+          customM4.root.dispose();
+        }
+      }
+
       return {
         root: wrapper,
         isCustomAnimated: loaded.animationGroups.length > 0,
@@ -590,6 +692,10 @@ export class WeaponSystem {
           reloadEmpty: reloadEmptyAnim,
           holster: holsterAnim,
         },
+        handMeshes,
+        gloveMeshes,
+        gunMeshes,
+        customHk416Pivot,
         magNode: loaded.magNode,
         magRestPos: loaded.magNode ? loaded.magNode.position.clone() : Vector3.Zero(),
         hipPos,
@@ -629,6 +735,10 @@ export class WeaponSystem {
       isCustomAnimated: false,
       allAnims: [],
       anims: { draw: null, fire: null, reload: null, reloadEmpty: null, holster: null },
+      handMeshes: [],
+      gloveMeshes: [],
+      gunMeshes: [],
+      customHk416Pivot: null,
       magNode: mag,
       magRestPos: mag.position.clone(),
       hipPos,
@@ -662,6 +772,10 @@ export class WeaponSystem {
       isCustomAnimated: false,
       allAnims: [],
       anims: { draw: null, fire: null, reload: null, reloadEmpty: null, holster: null },
+      handMeshes: [],
+      gloveMeshes: [],
+      gunMeshes: [],
+      customHk416Pivot: null,
       magNode: mag,
       magRestPos: mag.position.clone(),
       hipPos,

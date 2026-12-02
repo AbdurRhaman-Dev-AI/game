@@ -57,12 +57,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow-y: auto;
   background: radial-gradient(circle at top, rgba(14, 165, 233, 0.16), rgba(7, 11, 20, 0.94) 65%);
   padding: 20px;
 }
 
 .lobby-card {
-  width: min(860px, 100%);
+  width: min(920px, 100%);
+  margin: auto;
   background: var(--bg-panel);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;

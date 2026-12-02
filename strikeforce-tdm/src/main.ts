@@ -14,6 +14,8 @@ function loadSettings(): GameSettings {
     masterVolume: 0.7,
     toggleCrouch: true,
     quality: 'MEDIUM',
+    characterSkin: 'BIG_TIME',
+    gunSkin: 'HK416_CUSTOM',
   };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
@@ -42,6 +44,8 @@ const initialConfig: MatchConfig = {
   difficulty: 'NORMAL',
   quality: initialSettings.quality,
   callsign: 'PhantomOp-01',
+  characterSkin: initialSettings.characterSkin,
+  gunSkin: initialSettings.gunSkin,
 };
 
 const audio = new AudioEngine();

@@ -145,7 +145,7 @@ export class GameEngine {
       (ray, def) => this.handlePlayerShot(ray, def),
       (pitch, yaw) => this.player?.addRecoil(pitch, yaw)
     );
-    await this.weapons.initModels(modelsConfig);
+    await this.weapons.initModels(modelsConfig, config.characterSkin, config.gunSkin);
 
     this.bots = new BotManager(
       scene,
@@ -221,8 +221,11 @@ export class GameEngine {
 
   public updateSettings(settings: GameSettings): void {
     this.settings = settings;
+    this.config.characterSkin = settings.characterSkin;
+    this.config.gunSkin = settings.gunSkin;
     this.audio.setVolume(settings.masterVolume);
     this.player?.updateSettings(settings);
+    this.weapons?.applySkins(settings.characterSkin, settings.gunSkin);
     this.applyQualityScaling(settings.quality);
   }
 

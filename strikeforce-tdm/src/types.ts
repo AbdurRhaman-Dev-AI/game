@@ -5,6 +5,13 @@ export type FireMode = 'AUTO' | 'SINGLE';
 export type OpticMode = '2X_SCOPE' | '4X_SCOPE' | 'RED_DOT';
 export type Difficulty = 'EASY' | 'NORMAL' | 'PRO';
 export type QualityPreset = 'LOW' | 'MEDIUM' | 'HIGH';
+export type CharacterSkinId = 'BIG_TIME' | 'CRIMSON' | 'ARCTIC' | 'OPERATOR';
+export type GunSkinId =
+  | 'HK416_CUSTOM'
+  | 'BIG_TIME_GREEN'
+  | 'CRIMSON_CYBER'
+  | 'CARBON_GOLD'
+  | 'ARCTIC_TITANIUM';
 
 export interface WeaponDefinition {
   id: WeaponId;
@@ -47,6 +54,8 @@ export interface MatchConfig {
   difficulty: Difficulty;
   quality: QualityPreset;
   callsign: string;
+  characterSkin: CharacterSkinId;
+  gunSkin: GunSkinId;
 }
 
 export interface GameSettings {
@@ -56,6 +65,8 @@ export interface GameSettings {
   masterVolume: number;
   toggleCrouch: boolean;
   quality: QualityPreset;
+  characterSkin: CharacterSkinId;
+  gunSkin: GunSkinId;
 }
 
 export interface ParticipantStats {

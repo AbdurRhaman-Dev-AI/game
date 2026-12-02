@@ -1,6 +1,9 @@
+import { CHARACTER_SKINS, GUN_SKINS } from '../game/SkinFactory';
 import type {
+  CharacterSkinId,
   Difficulty,
   GameSettings,
+  GunSkinId,
   HudSnapshot,
   MatchConfig,
   QualityPreset,
@@ -329,6 +332,26 @@ export class HudController {
                 <div><b>Tab / M</b> Board / Menu</div>
               </div>
 
+              <div class="section-label">Character FPP Hand Skin</div>
+              <div class="pill-group" data-group="characterSkin">
+                ${(Object.keys(CHARACTER_SKINS) as CharacterSkinId[])
+                  .map(
+                    (s) =>
+                      `<button class="pill-btn ${this.config.characterSkin === s ? 'active' : ''}" data-val="${s}">${CHARACTER_SKINS[s].label}</button>`
+                  )
+                  .join('')}
+              </div>
+
+              <div class="section-label">FPP Gun Skin (M416 & Pistol)</div>
+              <div class="pill-group" data-group="gunSkin">
+                ${(Object.keys(GUN_SKINS) as GunSkinId[])
+                  .map(
+                    (g) =>
+                      `<button class="pill-btn ${this.config.gunSkin === g ? 'active' : ''}" data-val="${g}">${GUN_SKINS[g].label}</button>`
+                  )
+                  .join('')}
+              </div>
+
               <div class="asset-note">
                 <b>Custom 3D Models Ready:</b> Drop your <code>map.glb</code>, <code>character.glb</code>, <code>m416_fpp.glb</code>, or <code>pistol_fpp.glb</code> into <code>public/assets/models/</code> anytime and the game loads them automatically. Otherwise built-in low-poly models run immediately.
               </div>
@@ -356,6 +379,16 @@ export class HudController {
           if (key === 'quality') {
             this.config.quality = val as QualityPreset;
             this.settings.quality = val as QualityPreset;
+            this.actions.onSettingsChange({ ...this.settings });
+          }
+          if (key === 'characterSkin') {
+            this.config.characterSkin = val as CharacterSkinId;
+            this.settings.characterSkin = val as CharacterSkinId;
+            this.actions.onSettingsChange({ ...this.settings });
+          }
+          if (key === 'gunSkin') {
+            this.config.gunSkin = val as GunSkinId;
+            this.settings.gunSkin = val as GunSkinId;
             this.actions.onSettingsChange({ ...this.settings });
           }
         });
@@ -512,6 +545,28 @@ export class HudController {
             <span>Toggle Crouch (instead of Hold C)</span>
             <input id="crouch-toggle" type="checkbox" ${this.settings.toggleCrouch ? 'checked' : ''} />
           </label>
+          <div class="slider-row">
+            <span>FPP Hand Skin</span>
+            <select id="char-skin-select" class="text-input" style="width:auto;padding:5px 8px;font-size:12px;">
+              ${(Object.keys(CHARACTER_SKINS) as CharacterSkinId[])
+                .map(
+                  (s) =>
+                    `<option value="${s}" ${this.settings.characterSkin === s ? 'selected' : ''}>${CHARACTER_SKINS[s].label}</option>`
+                )
+                .join('')}
+            </select>
+          </div>
+          <div class="slider-row">
+            <span>FPP Gun Skin</span>
+            <select id="gun-skin-select" class="text-input" style="width:auto;padding:5px 8px;font-size:12px;">
+              ${(Object.keys(GUN_SKINS) as GunSkinId[])
+                .map(
+                  (g) =>
+                    `<option value="${g}" ${this.settings.gunSkin === g ? 'selected' : ''}>${GUN_SKINS[g].label}</option>`
+                )
+                .join('')}
+            </select>
+          </div>
           <div class="modal-btn-row">
             <button id="resume-btn" class="deploy-btn" style="margin:0;">RESUME & LOCK MOUSE</button>
             <button id="leave-btn" class="secondary-btn">LEAVE TO LOBBY</button>
@@ -653,6 +708,22 @@ export class HudController {
     const crouchCheck = this.root.querySelector('#crouch-toggle') as HTMLInputElement;
     crouchCheck?.addEventListener('change', () => {
       this.settings.toggleCrouch = crouchCheck.checked;
+      this.actions.onSettingsChange({ ...this.settings });
+    });
+
+    const charSkinSel = this.root.querySelector('#char-skin-select') as HTMLSelectElement;
+    charSkinSel?.addEventListener('change', () => {
+      const val = charSkinSel.value as CharacterSkinId;
+      this.settings.characterSkin = val;
+      this.config.characterSkin = val;
+      this.actions.onSettingsChange({ ...this.settings });
+    });
+
+    const gunSkinSel = this.root.querySelector('#gun-skin-select') as HTMLSelectElement;
+    gunSkinSel?.addEventListener('change', () => {
+      const val = gunSkinSel.value as GunSkinId;
+      this.settings.gunSkin = val;
+      this.config.gunSkin = val;
       this.actions.onSettingsChange({ ...this.settings });
     });
   }
